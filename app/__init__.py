@@ -2,7 +2,7 @@ import os
 import time
 
 import psycopg
-from flask import Flask, jsonify, render_template_string, request
+from flask import Flask, jsonify, render_template, request
 from psycopg.rows import dict_row
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
@@ -57,11 +57,7 @@ def create_app(test_config=None):
 
     @app.get("/")
     def index():
-        return render_template_string(
-            "<!doctype html><html lang='en'><meta charset='utf-8'>"
-            "<title>Notes API</title><body><h1>Notes API</h1>"
-            "<p>Service is running.</p></body></html>"
-        )
+        return render_template("index.html")
 
     @app.get("/health")
     def health():

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Live status for the DevOps Notes API service.">
+    <title>DevOps Notes API · Service status</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script defer src="{{ url_for('static', filename='status.js') }}"></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="DevOps Notes API home">
+          <span class="brand-mark" aria-hidden="true">N</span>
+          <span>NOTES<span class="brand-muted">/API</span></span>
+        </a>
+        <span class="environment"><span class="environment-dot" aria-hidden="true"></span> SERVICE STATUS</span>
+      </header>
+
+      <section class="hero" aria-labelledby="page-title">
+        <p class="eyebrow">DEVOPS NOTES · LIVE INSTANCE</p>
+        <h1 id="page-title">Your service is <span>up.</span></h1>
+        <p class="intro">The Notes API web application is running. Check the component status below.</p>
+      </section>
+
+      <section class="status-card" aria-labelledby="status-title">
+        <div class="card-heading">
+          <div>
+            <p class="eyebrow">SYSTEM OVERVIEW</p>
+            <h2 id="status-title">Component status</h2>
+          </div>
+          <span class="live-pill"><span aria-hidden="true"></span> LIVE</span>
+        </div>
+
+        <div class="component-row">
+          <span class="component-icon app-icon" aria-hidden="true">01</span>
+          <div class="component-copy">
+            <h3>Web application</h3>
+            <p>Flask app is serving this page</p>
+          </div>
+          <span class="status-value"><span class="status-dot good" aria-hidden="true"></span> ONLINE</span>
+        </div>
+
+        <div class="component-row">
+          <span class="component-icon db-icon" aria-hidden="true">02</span>
+          <div class="component-copy">
+            <h3>PostgreSQL database</h3>
+            <p id="database-detail" aria-live="polite">Checking database connection…</p>
+          </div>
+          <span class="status-value" id="database-status" aria-live="polite">
+            <span class="status-dot pending" aria-hidden="true"></span> CHECKING
+          </span>
+        </div>
+
+        <div class="card-footer">
+          <span>Health is checked automatically every 30 seconds.</span>
+          <button id="refresh-status" type="button">Refresh status <span aria-hidden="true">↻</span></button>
+        </div>
+      </section>
+
+      <nav class="quick-links" aria-label="Service links">
+        <a href="/health">Health endpoint <span aria-hidden="true">↗</span></a>
+        <a href="/notes">Notes API <span aria-hidden="true">↗</span></a>
+        <a href="/metrics">Prometheus metrics <span aria-hidden="true">↗</span></a>
+      </nav>
+
+      <footer class="footer">
+        <span><span class="footer-dot" aria-hidden="true"></span> DEVOPS NOTES API</span>
+        <span>Simple service. Clear status.</span>
+      </footer>
+    </main>
+  </body>
+</html>

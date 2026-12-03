@@ -1,7 +1,8 @@
 import os
+import time
 
 import psycopg
-from flask import Flask, current_app, jsonify, render_template_string, request
+from flask import Flask, jsonify, render_template_string, request
 from psycopg.rows import dict_row
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
@@ -17,14 +18,12 @@ REQUEST_LATENCY = Histogram(
 )
 ERROR_COUNT = Counter(
     "http_errors_total",
-    "Total HTTP responses with 4xx or 5xx status codes",
+    "Total HTTP 4xx and 5xx responses",
     ["method", "endpoint", "status"],
 )
 
 
-def get_connection():
-    """Open a PostgreSQL connection using the configured environment value."""
-    database_url = current_app.config.get("DATABASE_URL")
+def get_connection(database_url):
     if not database_url:
         raise RuntimeError("DATABASE_URL is not configured")
     return psycopg.connect(database_url, row_factory=dict_row)
@@ -38,28 +37,22 @@ def create_app(test_config=None):
 
     @app.before_request
     def start_request_timer():
-        import time
-
         request.started_at = time.perf_counter()
 
     @app.after_request
     def record_request_metrics(response):
-        import time
-
         endpoint = request.endpoint or "unknown"
-        method = request.method
-        status = str(response.status_code)
-        REQUEST_COUNT.labels(method, endpoint, status).inc()
-        REQUEST_LATENCY.labels(method, endpoint).observe(
+        REQUEST_COUNT.labels(request.method, endpoint, str(response.status_code)).inc()
+        REQUEST_LATENCY.labels(request.method, endpoint).observe(
             time.perf_counter() - request.started_at
         )
         if response.status_code >= 400:
-            ERROR_COUNT.labels(method, endpoint, status).inc()
+            ERROR_COUNT.labels(request.method, endpoint, str(response.status_code)).inc()
         return response
 
     @app.errorhandler(psycopg.Error)
     def handle_database_error(_error):
-        # Return a generic response so driver details and connection data are not exposed.
+        # Hiding driver details prevents credentials or host data reaching clients.
         return jsonify(error="database unavailable"), 503
 
     @app.get("/")
@@ -73,7 +66,7 @@ def create_app(test_config=None):
     @app.get("/health")
     def health():
         try:
-            with get_connection() as connection:
+            with get_connection(app.config["DATABASE_URL"]) as connection:
                 connection.execute("SELECT 1")
         except (psycopg.Error, RuntimeError):
             return jsonify(status="unhealthy", database="unavailable"), 503
@@ -81,9 +74,10 @@ def create_app(test_config=None):
 
     @app.get("/notes")
     def list_notes():
-        with get_connection() as connection:
+        with get_connection(app.config["DATABASE_URL"]) as connection:
             notes = connection.execute(
-                "SELECT id, content, created_at FROM notes ORDER BY created_at DESC, id DESC"
+                "SELECT id, content, created_at FROM notes "
+                "ORDER BY created_at DESC, id DESC"
             ).fetchall()
         return jsonify(notes=notes), 200
 
@@ -97,7 +91,7 @@ def create_app(test_config=None):
         if not isinstance(content, str) or not content.strip():
             return jsonify(error="content must be a non-empty string"), 400
 
-        with get_connection() as connection:
+        with get_connection(app.config["DATABASE_URL"]) as connection:
             note = connection.execute(
                 "INSERT INTO notes (content) VALUES (%s) "
                 "RETURNING id, content, created_at",
@@ -107,9 +101,7 @@ def create_app(test_config=None):
 
     @app.get("/metrics")
     def metrics():
-        return current_app.response_class(
-            generate_latest(), mimetype=CONTENT_TYPE_LATEST
-        )
+        return app.response_class(generate_latest(), mimetype=CONTENT_TYPE_LATEST)
 
     return app
 

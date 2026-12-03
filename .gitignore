@@ -1,16 +1,16 @@
-# Environment files may contain local credentials; keep them out of Git.
+# Local environment files may contain credentials.
 .env
 .env.*
 !.env.example
 
-# Python
+# Python-generated files
 __pycache__/
 *.py[cod]
 .venv/
 venv/
 .pytest_cache/
 
-# Private keys and local infrastructure state
+# Private keys and Terraform local state
 *.pem
 *.tfstate
 *.tfstate.*

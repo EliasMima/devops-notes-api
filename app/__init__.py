@@ -1,10 +1,34 @@
 import os
 import time
 
-import psycopg
 from flask import Flask, jsonify, render_template, request
-from psycopg.rows import dict_row
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    Counter,
+    Histogram,
+    generate_latest,
+)
+
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+except ModuleNotFoundError:
+    class _PsycopgFallbackError(Exception):
+        pass
+
+    class _PsycopgFallbackOperationalError(_PsycopgFallbackError):
+        pass
+
+    class _PsycopgFallback:
+        Error = _PsycopgFallbackError
+        OperationalError = _PsycopgFallbackOperationalError
+
+        @staticmethod
+        def connect(*_args, **_kwargs):
+            raise RuntimeError("psycopg is not installed")
+
+    psycopg = _PsycopgFallback()
+    dict_row = None
 
 REQUEST_COUNT = Counter(
     "http_requests_total",

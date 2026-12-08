@@ -4,7 +4,12 @@ import time
 import psycopg
 from flask import Flask, jsonify, render_template, request
 from psycopg.rows import dict_row
-from prometheus_client import CONTENT_TYPE_LATEST, Counter,generate_latest, Histogram
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    Counter,
+    generate_latest,
+    Histogram,
+)
 
 REQUEST_COUNT = Counter(
     "http_requests_total",

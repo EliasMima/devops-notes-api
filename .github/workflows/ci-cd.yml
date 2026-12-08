@@ -23,8 +23,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r app/requirements.txt ruff pytest
-      - run: ruff check app
+      - run: pip install -r devops-notes-api/requirements.txt ruff pytest
+      - run: ruff check devops-notes-api
       - run: pytest
 
   deploy:

@@ -36,6 +36,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Compute image tag
+        id: tag
+        run: |
+          echo "value=$(date -u +%Y%m%d)-v${{ github.run_number }}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
@@ -53,12 +58,12 @@ jobs:
           platforms: linux/amd64
           provenance: false
           push: true
-          tags: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.tag.outputs.value }}
 
       - name: Upload deploy bundle to S3
         env:
           BUCKET: ${{ vars.DEPLOY_BUCKET }}
-          SHA: ${{ github.sha }}
+          SHA: ${{ steps.tag.outputs.value }}
         run: |
           aws s3 cp deploy/ "s3://$BUCKET/deploy/$SHA/" --recursive
           aws s3 cp app/schema.sql "s3://$BUCKET/deploy/$SHA/schema.sql"
@@ -67,7 +72,7 @@ jobs:
         env:
           INSTANCE_ID: ${{ vars.INSTANCE_ID }}
           BUCKET: ${{ vars.DEPLOY_BUCKET }}
-          SHA: ${{ github.sha }}
+          SHA: ${{ steps.tag.outputs.value }}
         run: |
           CMD_ID=$(aws ssm send-command \
             --instance-ids "$INSTANCE_ID" \

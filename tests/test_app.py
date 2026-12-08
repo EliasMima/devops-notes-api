@@ -1,6 +1,4 @@
-import psycopg
-
-from app import create_app
+from app import create_app, psycopg
 
 
 def test_landing_page_shows_live_service_status():

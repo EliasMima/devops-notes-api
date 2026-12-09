@@ -44,3 +44,17 @@ def test_database_errors_return_generic_response(monkeypatch):
     assert response.status_code == 503
     assert response.json == {"error": "database unavailable"}
     assert b"connection detail" not in response.data
+
+
+def test_metrics_endpoint_exposes_prometheus_metrics():
+    client = create_app({"TESTING": True}).test_client()
+
+    response = client.get("/metrics")
+
+    assert response.status_code == 200
+    content_type = response.headers["Content-Type"]
+    assert content_type.startswith("text/plain")
+    assert "version=" in content_type
+    body = response.get_data(as_text=True)
+    assert "http_requests_total" in body
+    assert "http_request_duration_seconds_bucket" in body

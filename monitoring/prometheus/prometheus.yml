@@ -1,0 +1,26 @@
+global:
+  scrape_interval: 15s # Faster-than-default cadence improves alert freshness; removing slows detection.
+  scrape_timeout: 10s # Prevents long hangs per target; removing can delay subsequent scrapes.
+  evaluation_interval: 15s # Matches scrape cadence for timely rule evaluations.
+
+rule_files:
+  - /etc/prometheus/alerts.yml # Loads alert rules; removing disables all custom alerting logic.
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - 127.0.0.1:9093 # Sends alerts to local Alertmanager; removing leaves alerts in Pending/Firing only in Prometheus.
+
+scrape_configs:
+  - job_name: app
+    metrics_path: /metrics # Explicit metrics path avoids accidental defaults if app route changes.
+    static_configs:
+      - targets:
+          - 127.0.0.1:8000 # Scrapes Flask app directly on localhost as requested.
+
+  - job_name: node
+    metrics_path: /metrics # Explicit path avoids ambiguity and helps reviewer trace assumptions.
+    static_configs:
+      - targets:
+          - 127.0.0.1:9100 # Scrapes host node-exporter for CPU/memory/disk alerts.

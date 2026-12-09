@@ -15,3 +15,10 @@ venv/
 *.tfstate
 *.tfstate.*
 .terraform/
+.terraform/
+*.tfstate*
+*.tfvars
+
+# Monitoring secret files must stay local-only.
+monitoring/alertmanager/secrets/*
+!monitoring/alertmanager/secrets/.gitkeep

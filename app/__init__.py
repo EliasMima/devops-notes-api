@@ -33,17 +33,17 @@ except ModuleNotFoundError:
 REQUEST_COUNT = Counter(
     "http_requests_total",
     "Total HTTP requests",
-    ["method", "endpoint", "status"],
+    ["method", "route", "status"],
 )
 REQUEST_LATENCY = Histogram(
     "http_request_duration_seconds",
     "HTTP request latency in seconds",
-    ["method", "endpoint"],
+    ["method", "route", "status"],
 )
 ERROR_COUNT = Counter(
     "http_errors_total",
     "Total HTTP 4xx and 5xx responses",
-    ["method", "endpoint", "status"],
+    ["method", "route", "status"],
 )
 
 
@@ -65,13 +65,14 @@ def create_app(test_config=None):
 
     @app.after_request
     def record_request_metrics(response):
-        endpoint = request.endpoint or "unknown"
-        REQUEST_COUNT.labels(request.method, endpoint, str(response.status_code)).inc()
-        REQUEST_LATENCY.labels(request.method, endpoint).observe(
+        route = request.url_rule.rule if request.url_rule else "unknown"
+        status = str(response.status_code)
+        REQUEST_COUNT.labels(request.method, route, status).inc()
+        REQUEST_LATENCY.labels(request.method, route, status).observe(
             time.perf_counter() - request.started_at
         )
         if response.status_code >= 400:
-            ERROR_COUNT.labels(request.method, endpoint, str(response.status_code)).inc()
+            ERROR_COUNT.labels(request.method, route, status).inc()
         return response
 
     @app.errorhandler(psycopg.Error)

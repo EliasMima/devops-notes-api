@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: default
+    orgId: 1 # Explicit org prevents dashboards loading into an unexpected tenant.
+    folder: "" # Loads into General folder for immediate visibility on first login.
+    type: file
+    disableDeletion: false # Allows file removal to cleanly remove dashboards on restart.
+    editable: false # Prevents UI edits from diverging from the provisioned JSON source.
+    options:
+      path: /etc/grafana/provisioning/dashboards/json # Directory scanned at startup for dashboard JSON.

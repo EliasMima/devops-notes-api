@@ -1,0 +1,10 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus # Stable UID lets dashboard JSON reference the datasource deterministically.
+    type: prometheus
+    access: proxy # Server-side proxy mode avoids browser CORS/network dependency on localhost targets.
+    url: http://127.0.0.1:9090 # Points Grafana at local Prometheus endpoint.
+    isDefault: true # Makes panels work without explicit manual datasource selection.
+    editable: false # Locks provisioning-managed datasource to prevent config drift.

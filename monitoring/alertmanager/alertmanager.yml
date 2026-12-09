@@ -1,0 +1,21 @@
+global:
+  resolve_timeout: 5m # Keeps alert resolution timing explicit; removing falls back to default behavior.
+
+route:
+  receiver: alertmanager-ui # Routes all alerts to an in-UI receiver for local visibility.
+  group_by: ["alertname", "job"] # Groups similar alerts to reduce noisy duplicates in UI.
+  group_wait: 30s # Buffers initial notifications to batch bursts; removing can spam notifications.
+  group_interval: 5m # Controls regroup cadence to avoid excessive repeats.
+  repeat_interval: 4h # Controls reminder frequency for long-running alerts.
+
+receivers:
+  - name: alertmanager-ui # UI-only receiver with no external notifications by design.
+
+# If delivery is later switched to Slack/email, keep secrets out of Git and use file-backed secrets:
+# 1) mount a read-only secret file under /etc/alertmanager/secrets/
+# 2) reference it with url_file/password_file in the receiver config
+# Example (Slack):
+# - name: slack
+#   slack_configs:
+#     - api_url_file: /etc/alertmanager/secrets/slack_webhook_url
+#       channel: "#alerts"

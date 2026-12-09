@@ -1,0 +1,67 @@
+services:
+  node-exporter:
+    image: prom/node-exporter:v1.13.1 # Pins a tested version; removing pin risks surprise breaking upgrades.
+    container_name: monitoring-node-exporter # Stable name makes local troubleshooting/targeting deterministic.
+    network_mode: host # Required so node-exporter can bind localhost on the host network for Prometheus.
+    restart: unless-stopped # Ensures exporter recovers after reboot; removing increases blind spots after restarts.
+    read_only: true # Enforces least privilege; removing allows unintended writes inside the container.
+    command:
+      - --web.listen-address=127.0.0.1:9100 # Binds metrics to loopback only; removing can expose metrics externally.
+      - --path.rootfs=/host # Makes filesystem metrics reflect the host; removing reports container-only paths.
+      - --path.procfs=/host/proc # Makes process/memory metrics come from host procfs; removing breaks host telemetry.
+      - --path.sysfs=/host/sys # Makes hardware/kernel metrics come from host sysfs; removing reduces node visibility.
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run($|/)|var/lib/docker/.+)($|/) # Filters pseudo/fs noise; removing raises false alerts.
+    volumes:
+      - /:/host:ro,rslave # Read-only host mount is required for host metrics; removing loses disk/cpu/mem realism.
+      - /proc:/host/proc:ro # Read-only procfs mount is required for process/memory collectors.
+      - /sys:/host/sys:ro # Read-only sysfs mount is required for kernel/device collectors.
+
+  prometheus:
+    image: prom/prometheus:v3.16.0 # Pins a tested version; removing pin risks rule/query incompatibilities.
+    container_name: monitoring-prometheus # Stable name simplifies admin commands and logs.
+    network_mode: host # Required so Prometheus can scrape host-local targets (127.0.0.1:*).
+    restart: unless-stopped # Keeps scraping/alerting online after host or daemon restarts.
+    read_only: true # Reduces write surface; removing weakens least-privilege posture.
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml # Explicit config path prevents accidental default-file drift.
+      - --storage.tsdb.path=/prometheus # Stores TSDB on the named volume; removing risks ephemeral data loss.
+      - --storage.tsdb.retention.time=7d # Enforces 7-day retention target; removing keeps data longer than requested.
+      - --web.listen-address=127.0.0.1:9090 # Binds UI/API to loopback only; removing can expose Prometheus publicly.
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro # Loads repo-managed scrape/alerting config.
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro # Loads repo-managed alert rules file.
+      - prometheus_data:/prometheus # Persists metrics across container recreation.
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1 # Pins a tested version; removing pin risks config/runtime regressions.
+    container_name: monitoring-alertmanager # Stable name improves operational consistency.
+    network_mode: host # Required so Alertmanager can bind localhost for secure local-only access.
+    restart: unless-stopped # Preserves alert routing after host/container restarts.
+    read_only: true # Restricts filesystem mutation; removing increases attack surface.
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml # Forces explicit config path for predictable startup.
+      - --web.listen-address=127.0.0.1:9093 # Binds UI/API to loopback only; removing can expose alerts publicly.
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro # Loads repo-managed routing config.
+      - ./alertmanager/secrets:/etc/alertmanager/secrets:ro # Mount point for url_file/password_file secrets.
+
+  grafana:
+    image: grafana/grafana:13.4.0 # Pins a tested version; removing pin risks dashboard/provisioning drift.
+    container_name: monitoring-grafana # Stable name helps with log and lifecycle management.
+    network_mode: host # Required so Grafana can bind localhost and reach Prometheus on host network.
+    restart: unless-stopped # Keeps dashboarding available after restarts without manual intervention.
+    user: "472:472" # Runs as grafana user; removing can lead to root-owned data/permission issues.
+    environment:
+      GF_SERVER_HTTP_ADDR: "127.0.0.1" # Binds Grafana to loopback only; removing can expose UI publicly.
+      GF_SERVER_HTTP_PORT: "3000" # Pins service port to expected local endpoint.
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD} # Reads admin password from env; removing blocks secure login setup.
+    volumes:
+      - grafana_data:/var/lib/grafana # Persists dashboards/users/state across container recreation.
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro # Auto-loads datasource/dashboard provisioning at startup.
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards/json:ro # Provides dashboard JSON files for auto-import.
+
+volumes:
+  prometheus_data:
+    name: monitoring_prometheus_data # Explicit volume name avoids accidental renaming across compose project names.
+  grafana_data:
+    name: monitoring_grafana_data # Explicit volume name keeps persistent Grafana data stable.
